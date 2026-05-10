@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react';
 
 function WeatherDisplay({ searchTerm }) {
   const [weatherData, setWeatherData] = useState(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Don't fetch if no city was searched yet
     if (!searchTerm) return;
+
+    setError(null);
+    setWeatherData(null);
 
     const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
     const url = `https://api.openweathermap.org/data/2.5/weather?q=${searchTerm}&appid=${apiKey}&units=metric`;
@@ -13,10 +16,14 @@ function WeatherDisplay({ searchTerm }) {
     fetch(url)
       .then(response => response.json())
       .then(data => {
-        setWeatherData(data);
-        console.log("Weather data:", data);
-      });
-      
+        if (data.cod !== 200) {
+          setError("City not found. Please check the name and try again.");
+        } else {
+          setWeatherData(data);
+        }
+      })
+      .catch(() => setError("Something went wrong. Please try again."));
+
   }, [searchTerm]);
 
   // Helper function — picks background based on temperature
@@ -24,6 +31,14 @@ function WeatherDisplay({ searchTerm }) {
     if (temp < 10) return "bg-blue-100";    // cold
     if (temp > 25) return "bg-orange-100";  // hot
     return "bg-gray-100";                   // mild
+  }
+
+  if (error) {
+    return (
+      <section className="text-center py-12 px-4 md:py-20 md:px-8">
+        <p className="text-lg md:text-xl text-red-500">{error}</p>
+      </section>
+    );
   }
 
   if (!weatherData) {
