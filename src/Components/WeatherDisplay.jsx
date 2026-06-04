@@ -5,26 +5,35 @@ function WeatherDisplay({ searchTerm }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!searchTerm) return;
+  if (!searchTerm) return;
+   const controller = new AbortController(); // create a new AbortController instance for this fetch
 
-    setError(null);
-    setWeatherData(null);
+  setError(null);
+  setWeatherData(null);
 
-    const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
-    const url = `https://api.openweathermap.org/data/2.5/weather?q=${searchTerm}&appid=${apiKey}&units=metric`;
+  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
+  const url = `https://api.openweathermap.org/data/2.5/weather?q=${searchTerm}&appid=${apiKey}&units=metric`;
 
-    fetch(url)
-      .then(response => response.json())
-      .then(data => {
-        if (data.cod !== 200) {
-          setError("City not found. Please check the name and try again.");
-        } else {
-          setWeatherData(data);
-        }
-      })
-      .catch(() => setError("Something went wrong. Please try again."));
 
-  }, [searchTerm]);
+  fetch(url , { signal: controller.signal } ) // pass the signal to fetch so it can listen for abort events
+    .then(response => response.json())
+    .then(data => {
+      if (data.cod !== 200) {
+        setError("City not found. Please check the name and try again.");
+      } else {
+        setWeatherData(data);
+      }
+    })
+    .catch((err) => {
+      if (err.name !== 'AbortError') {
+        setError("Something went wrong. Please try again.") // handle other types of errors (network issues, etc.)
+      }
+    })
+
+    return () => {
+      controller.abort() // abort the fetch request if the component unmounts or if searchTerm changes before the fetch completes
+     }
+}, [searchTerm]);
 
   // Helper function — picks background based on temperature
   function getBackgroundClass(temp) {
